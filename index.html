@@ -504,7 +504,7 @@ function home(){
  app.innerHTML=`<h1>الأسرة في القرآن (قرأ 281)</h1><p class="s">اختر الاختبار لبدء الحل</p><button class="card hot" data-y="R"><strong>⭐ الأسئلة الأكثر تكراراً</strong><span>${P("R").length} سؤالاً ظهرت 3 مرات فأكثر</span></button>`+G.map(([h,ks])=>`<h2>${h}</h2>`+ks.map(cd).join("")).join("");
  app.querySelectorAll(".card").forEach(b=>b.onclick=()=>start(b.dataset.y));
 }
-const PDF="/_blob/b9e73f97597615cee09ba14fe7b707ed",MK="fq_mist";
+const PDF="https://drive.google.com/file/d/1fv0FuTXeo5mJWDmZ_qgleUJ_dW6cWxag/view?usp=drivesdk",MK="fq_mist";
 D.M={t:"مراجعة الأخطاء",warn:"أسئلة أخطأت فيها سابقاً. يُحذف السؤال من القائمة عندما تجيب عنه إجابة صحيحة."};
 function ldM(){try{return JSON.parse(localStorage.getItem(MK)||"[]")}catch(e){return[]}}
 function svM(a){try{localStorage.setItem(MK,JSON.stringify(a))}catch(e){}}
@@ -527,19 +527,8 @@ function end(){
  const r=document.getElementById("r");if(r)r.onclick=()=>start(Q.y);
  document.getElementById("h").onclick=home;
 }
-async function dlPdf(){
- const b=document.getElementById("dl"),sp=b.querySelector("span"),old=sp.textContent;
- let dls=null;try{dls=await claude.use("downloads")}catch(e){}
- if(!dls){window.open(PDF,"_blank");return}
- try{
-  sp.textContent="جارٍ التجهيز…";
-  const bl=await (await fetch(PDF)).blob();
-  await dls.save({filename:"ملخص_الأسرة_في_القرآن.pdf",data:bl});
-  sp.textContent="تم الحفظ — تحقق من ملفاتك المحمّلة";
- }catch(e){
-  sp.textContent=e&&e.code=="declined"?old:"تعذّر الحفظ هنا، افتح الصفحة في المتصفح";
- }
- setTimeout(()=>{sp.textContent=old},3500);
+function dlPdf(){
+ window.open(PDF,"_blank","noopener,noreferrer");
 }
 function home(){
  const m=ldM().length;
