@@ -34,6 +34,10 @@ h2{font-size:1.05rem;margin:24px 0 4px;color:var(--mut)}
 .card.hot strong{color:var(--hotb)}
 .pill{display:inline-block;background:#e0f1f1;color:#1f7f82;border-radius:12px;padding:0 10px;font-size:.85rem;font-weight:bold}
 .card.ext{background:#efe6fb;border:2px solid #7e57c2}.card.ext strong{color:#5e35b1}
+.card.dl{background:linear-gradient(135deg,#1f7a5a,#2b9a9c);border:0;color:#fff;box-shadow:0 6px 16px rgba(31,122,90,.35);padding:20px 18px}
+.card.dl strong{color:#fff;font-size:1.35rem}.card.dl span{color:#e6fff6}
+.card.mist{background:#fdecec;border:2px solid #d9534f}.card.mist strong{color:#c0392b}.card.mist.off{opacity:.7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .card.mist{background:#3a2022;border-color:#ff8a7d}:root:not([data-theme="light"]) .card.mist strong{color:#ff8a7d}}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .card.ext{background:#2a2140;border-color:#b39ddb}:root:not([data-theme="light"]) .card.ext strong{color:#d1c4e9}}
 .big{font-size:2.4rem;text-align:center;margin:20px 0;color:var(--ac)}
 </style>
@@ -499,6 +503,52 @@ const cd=k=>`<button class="card${k[0]=="X"?" ext":""}" data-y="${k}"><strong>${
 function home(){
  app.innerHTML=`<h1>الأسرة في القرآن (قرأ 281)</h1><p class="s">اختر الاختبار لبدء الحل</p><button class="card hot" data-y="R"><strong>⭐ الأسئلة الأكثر تكراراً</strong><span>${P("R").length} سؤالاً ظهرت 3 مرات فأكثر</span></button>`+G.map(([h,ks])=>`<h2>${h}</h2>`+ks.map(cd).join("")).join("");
  app.querySelectorAll(".card").forEach(b=>b.onclick=()=>start(b.dataset.y));
+}
+const PDF="/_blob/b9e73f97597615cee09ba14fe7b707ed",MK="fq_mist";
+D.M={t:"مراجعة الأخطاء",warn:"أسئلة أخطأت فيها سابقاً. يُحذف السؤال من القائمة عندما تجيب عنه إجابة صحيحة."};
+function ldM(){try{return JSON.parse(localStorage.getItem(MK)||"[]")}catch(e){return[]}}
+function svM(a){try{localStorage.setItem(MK,JSON.stringify(a))}catch(e){}}
+function addM(q){const a=ldM();if(!a.some(x=>x.q==q.q))a.push({q:q.q,o:q.o,a:q.a,g:q.g||""});svM(a)}
+function rmM(q){svM(ldM().filter(x=>x.q!=q.q))}
+function start(y){
+ if(y=="M"){Q=ldM();if(!Q.length)return}else Q=P(y).filter(Boolean);
+ Q.y=y;i=0;score=0;show();
+}
+function pick(n){
+ if(locked)return;locked=true;const q=Q[i],bs=app.querySelectorAll(".opt");
+ bs[q.a].classList.add("ok");
+ if(n==q.a){score++;rmM(q)}else{bs[n].classList.add("no");addM(q)}
+ document.getElementById("nx").innerHTML=`<button class="b" id="n">${i+1<Q.length?"التالي":"النتيجة"}</button>`;
+ document.getElementById("n").onclick=()=>{i++;i<Q.length?show():end()};
+}
+function end(){
+ const m=Q.y=="M"?ldM().length:-1;
+ app.innerHTML=`<h1>النتيجة</h1><div class="big">${score} / ${Q.length}</div><p class="s" style="text-align:center">${Math.round(score/Q.length*100)}%${m>=0?` · المتبقي في الأخطاء: ${m}`:""}</p>`+(m!=0?`<button class="b" id="r">إعادة الاختبار</button> `:"")+`<button class="b" id="h">الرئيسية</button>`;
+ const r=document.getElementById("r");if(r)r.onclick=()=>start(Q.y);
+ document.getElementById("h").onclick=home;
+}
+async function dlPdf(){
+ const b=document.getElementById("dl"),sp=b.querySelector("span"),old=sp.textContent;
+ let dls=null;try{dls=await claude.use("downloads")}catch(e){}
+ if(!dls){window.open(PDF,"_blank");return}
+ try{
+  sp.textContent="جارٍ التجهيز…";
+  const bl=await (await fetch(PDF)).blob();
+  await dls.save({filename:"ملخص_الأسرة_في_القرآن.pdf",data:bl});
+  sp.textContent="تم الحفظ — تحقق من ملفاتك المحمّلة";
+ }catch(e){
+  sp.textContent=e&&e.code=="declined"?old:"تعذّر الحفظ هنا، افتح الصفحة في المتصفح";
+ }
+ setTimeout(()=>{sp.textContent=old},3500);
+}
+function home(){
+ const m=ldM().length;
+ app.innerHTML=`<h1>الأسرة في القرآن (قرأ 281)</h1><p class="s">اختر الاختبار لبدء الحل</p><button class="card dl" id="dl"><strong>⬇️ تحميل الملخص الشامل (PDF)</strong><span>ملخص المنهج كاملاً (المحاضرات 1–10) مركّز على أسئلة الاختبارات · 48 صفحة</span></button><button class="card hot" data-y="R"><strong>⭐ الأسئلة الأكثر تكراراً</strong><span>${P("R").length} سؤالاً ظهرت 3 مرات فأكثر</span></button>`
+ +G.map(([h,ks])=>`<h2>${h}</h2>`+ks.map(cd).join("")).join("")
+ +`<h2>مراجعة الأخطاء</h2><button class="card mist${m?"":" off"}" data-y="M"><strong>🔁 مراجعة الأخطاء</strong><span>${m?m+" سؤالاً أخطأت فيه — أعد حلّها؛ يُحذف السؤال بعد الإجابة الصحيحة":"لا توجد أخطاء محفوظة بعد؛ تُسجَّل هنا الأسئلة التي تخطئ فيها"}</span></button>`+(m?`<button class="l" id="cm">مسح قائمة الأخطاء</button>`:"");
+ app.querySelectorAll(".card[data-y]").forEach(b=>b.onclick=()=>start(b.dataset.y));
+ const c=document.getElementById("cm");if(c)c.onclick=()=>{svM([]);home()};
+ document.getElementById("dl").onclick=dlPdf;
 }
 home();
 </script>
